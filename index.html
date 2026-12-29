@@ -97,7 +97,7 @@ p{margin:0}[hidden]{display:none!important}
 .tips{background:var(--soft);padding-block:24px}.tips dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px 40px;margin:0}
 .tips dt{font-weight:700}.tips dd{margin:2px 0 0}
 </style>
-<section class="tips"><div class="in"><p id="off" role="status" style="margin-bottom:16px;font-weight:700" hidden></p><h2>使い方のヒント</h2><dl>
+<section class="tips"><div class="in"><div style="margin-bottom:20px"><p id="off" role="status" style="font-weight:700" hidden></p><p id="home" hidden></p><button id="add" style="margin-top:8px;font-weight:700" hidden>ホーム画面に追加</button></div><h2>使い方のヒント</h2><dl>
 <div><dt>長3度をきれいに響かせる</dt><dd>根音の長3度上の音を吹き、針を左の「−14」に合わせます。</dd></div>
 <div><dt>短3度をきれいに響かせる</dt><dd>根音の短3度上の音を吹き、針を右の「+16」に合わせます。</dd></div>
 <div><dt>基準音を聴く</dt><dd>「基準音を鳴らす」で、音名の欄の音が鳴ります。音名を押すと、別の音を選べます。鳴っている間、メーターは止まります。</dd></div>
@@ -291,6 +291,12 @@ scale();draw();frame();
 // オフライン対応: 一度開いたページを sw.js に覚えさせる(https で開いたときだけ)
 if('serviceWorker'in navigator&&/^https?:$/.test(location.protocol)){
  const show=t=>{const e=document.getElementById('off');e.textContent=t;e.hidden=false};
- navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>show('オフラインでも使えます。次からは、電波がなくても同じURLで開けます。')).catch(()=>{if(navigator.onLine)show('オフラインの準備ができませんでした。つながる場所で開き直してください。')});
+ // ホーム画面への追加のしかたを、機器に合わせて出す。追加したアイコンから開いているときは出さない
+ const app=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||/Mac/.test(ua)&&navigator.maxTouchPoints>1,and=/Android/.test(ua),home=document.getElementById('home'),add=document.getElementById('add');
+ const guide=()=>{if(app)return;home.textContent=ios?'ホーム画面に追加すると、アプリのようにすぐ開けます。共有ボタン（四角から上向きの矢印）を押し、「ホーム画面に追加」を選んでください。':and?'ホーム画面に追加すると、アプリのようにすぐ開けます。右上の「︙」を押し、「ホーム画面に追加」を選んでください。':'パソコンでは、このページをブックマークしておくと便利です。スマホなら、ホーム画面に追加してアプリのように開けます。';home.hidden=false};
+ let ask;addEventListener('beforeinstallprompt',e=>{if(!and)return;e.preventDefault();ask=e;add.hidden=false});
+ add.onclick=async()=>{if(!ask)return;const a=ask;ask=null;add.hidden=true;await a.prompt()};
+ addEventListener('appinstalled',()=>{add.hidden=true;home.textContent='ホーム画面に追加しました。次からはアイコンから開けます。'});
+ navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{show('オフラインでも使えます。次からは、電波がなくても同じURLで開けます。');guide()}).catch(()=>{if(navigator.onLine)show('オフラインの準備ができませんでした。つながる場所で開き直してください。')});
 }
 </script></body></html>
