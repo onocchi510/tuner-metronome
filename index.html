@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>チューナー＆メトロノーム</title>
+<meta name="description" content="管楽器の練習用チューナーとメトロノームを1画面で使う。マイクで音を拾い、音名とセントのずれを黄色の半円メーターの針で表示する。オーボエ風の基準音、ピッチの揺れの軌跡、純正3度の目印、タップテンポ付き。Chromatic tuner, metronome, pitch pipe.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17140d);--ink:light-dark(#1a1608,#f6f0df);--soft:light-dark(#f3f0e6,#2a2517);--line:light-dark(#8b8468,#8f8769);--sub:light-dark(#5d573f,#c4bb9c);--brass:#f5b82e;--dark:#1a1608}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.55 "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif;overflow-x:clip}
+.in{max-width:1040px;margin:auto;padding-inline:16px}
+button,select{font:inherit;color:inherit;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);touch-action:manipulation}
+button{cursor:pointer;padding:6px 14px;-webkit-user-select:none;user-select:none}
+select{padding:6px 10px;width:100%}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid #2b6cff;outline-offset:2px}
+.n{font-family:Barlow,"Zen Kaku Gothic New",sans-serif;font-variant-numeric:tabular-nums}
+h1{font-size:18px;margin:0}h2{font-size:22px;line-height:1.2;margin:0 0 14px}
+p{margin:0}[hidden]{display:none!important}
+.ac{display:inline-flex;justify-content:center;width:.4em;font-size:.72em;font-style:normal;vertical-align:.16em;margin-inline:.05em}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+#meter{background:var(--brass);color:var(--dark);padding-block:10px 14px}
+#meter button{border-color:var(--dark);background:transparent}
+#meter #mic{background:var(--dark);color:#fff;padding-inline:6px}
+#meter :focus-visible{outline-color:var(--dark)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}h1{flex:1;line-height:1.25;word-break:keep-all}
+.step{display:flex;align-items:center;gap:8px}.step button{width:44px;padding:0;font-size:22px;line-height:1}
+#hz{font-size:21px;font-weight:600;min-width:104px;text-align:center}
+#dial{display:block;width:100%;max-width:680px;margin:2px auto 0}
+#dial text{font:600 27px Barlow,sans-serif;text-anchor:middle;fill:var(--dark)}#dial .jp{font:700 25px "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif}
+.read{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;max-width:680px;margin:-34px auto 0;gap:8px}
+.read>div{font-size:15px;line-height:1.25}.read b{display:block;font-size:26px;font-weight:600}
+#cb{text-align:right}#name{font:600 84px/1 Barlow,sans-serif;min-width:150px;text-align:center;white-space:nowrap}
+#name small{font-size:36px}#pw{position:relative;border-bottom:3px dotted var(--dark);padding:0 4px 2px}#pw:has(:focus-visible){outline:3px solid var(--dark);outline-offset:3px}#note{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+#meter{position:relative}#meter>.in{position:relative}#pick{position:absolute;z-index:5;top:calc(100% - 14px);left:16px;right:16px;max-width:440px;margin:auto;background:#fff;border:2px solid var(--dark);border-radius:10px;padding:8px 8px 10px;font-size:14px;box-shadow:0 6px 18px #0006}.ph{display:flex;justify-content:space-between;align-items:center}#pn,#po{display:grid;gap:6px;grid-template-columns:repeat(4,minmax(0,1fr))}#pn button{display:flex;justify-content:center;align-items:center}#pn .kn{font-size:10px}#pn .duo .rb+.rb{border-left-width:1px;margin-left:3px;padding-left:3px}#pn .duo{font-size:16px}#pn{margin:4px 0 8px}#po{grid-template-columns:repeat(7,minmax(0,1fr));margin-top:4px}#pn button,#po button{padding:0;font:600 19px Barlow,sans-serif}#meter #pick button[aria-pressed=true]{background:var(--dark);color:#fff}#name.dim{color:#1a160899}#name{display:flex;justify-content:center;align-items:flex-end;height:102px}#name small{line-height:1.2}.rb{display:flex;flex-direction:column;align-items:center}.kn{font:700 14px/1.2 "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif;white-space:nowrap}.nt{line-height:1;white-space:nowrap}.duo .rb+.rb{border-left:2px solid;margin-left:7px;padding-left:7px}#name.duo{font-size:52px}#name.duo small{font-size:28px;margin-left:2px}
+#meter button[aria-pressed=true]{background:#fff;color:var(--dark)}
+#msg{text-align:center;min-height:1.55em;max-width:680px;margin:4px auto 6px}
+.go{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:440px;margin:auto}.go button{font-weight:700}
+#help{max-width:520px;margin:0 auto 14px;padding:14px 16px;background:#fff;border-radius:8px}#help ol{margin:6px 0 10px;padding-left:1.4em}#help input{width:100%;font:16px Barlow,sans-serif;min-height:44px;padding:6px 10px;border:1px solid var(--dark);border-radius:8px;background:#fff;color:var(--dark);margin-bottom:8px}#help button{width:100%}
+#lvl{width:160px;height:8px;margin:10px auto 0;border:1px solid var(--dark);border-radius:5px;overflow:hidden}#lvl i{display:block;height:100%;width:0;background:var(--dark)}
+@media(max-width:420px){#name{font-size:72px;min-width:116px;height:88px}#name.duo{font-size:38px}#name.duo small{font-size:21px;margin-left:1px}#name.duo .rb+.rb{margin-left:5px;padding-left:5px}.kn{font-size:13px}.read{margin-top:-14px}}
+</style>
+<main>
+<section id="meter" aria-label="チューナー"><div class="in">
+ <div class="top"><h1>チューナー＆<wbr>メトロノーム</h1>
+  <div class="step" role="group" aria-label="基準ピッチ"><button id="hzd" aria-label="基準ピッチを下げる">−</button><span id="hz" class="n"></span><button id="hzu" aria-label="基準ピッチを上げる">＋</button></div></div>
+ <svg id="dial" viewBox="0 -8 640 290" role="img" aria-label="上の針は音程のずれ、下の丸はメトロノームの振り子"><g id="scale"></g><g id="trail" stroke="#1a1608" stroke-width="3" opacity=".4"></g><line id="needle" stroke="#1a1608" stroke-width="8" stroke-linecap="round" visibility="hidden"/><path id="swing" fill="none" stroke="#1a1608" stroke-width="3" stroke-dasharray="1 9" stroke-linecap="round"/><g id="arm" opacity=".35"><circle id="ball" cx="320" cy="228" r="13" fill="#1a1608"/></g></svg>
+ <div class="read"><div id="ca"><span id="dir">ずれ</span><b class="n" id="cent">–</b>セント</div><div id="pw"><div id="name" class="dim" aria-hidden="true"></div><button id="note" aria-label="基準音を選ぶ" aria-expanded="false" aria-controls="pick"></button></div><div id="cb"><span>周波数</span><b class="n" id="freq">–</b>Hz</div></div>
+ <p id="msg" role="status">「マイクを開始」を押してください</p>
+ <div id="help" hidden><b>マイクを使うには</b><ol><li>下のリンクをコピーします</li><li>Safari か Chrome を開き、上の検索欄に貼り付けて開きます</li><li>「マイクを開始」を押し、確認が出たら「許可」を選びます</li><li>確認が出ないときは、Safari や Chrome の設定で、このページのマイクを「許可」にします</li></ol><input id="url" readonly aria-label="このページのリンク"><button id="copy">リンクをコピー</button></div>
+ <div class="go"><button id="mic">マイクを開始</button><button id="snd" aria-pressed="false">基準音を鳴らす</button></div>
+ <div id="lvl" aria-hidden="true"><i></i></div>
+ <div id="pick" role="group" aria-label="基準音を選ぶ" hidden><div class="ph"><span>音名</span><button id="shut">閉じる</button></div><div id="pn"></div><span>オクターブ</span><div id="po"></div></div>
+</div></section>
+
+<style>
+#metro{background:#1a1608;color:#fff;padding-block:12px 14px}
+#metro .in{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:712px}
+#metro button,#metro select{background:#1a1608;color:#fff;border-color:#a89f7f}#metro button:active{background:#4a4228}
+#metro #run{background:var(--brass);color:#1a1608;border-color:var(--brass);font-weight:700}
+#metro :focus-visible{outline-color:#fff}#metro .lab{color:#d8d0b4;margin-bottom:2px}
+#metro .step{gap:4px}#metro .step button{flex:none}#bpm{flex:1;width:0;height:44px;padding:0;font:600 40px/1 Barlow,sans-serif;text-align:center;color:#fff;background:transparent;border:0;border-bottom:2px dotted #a89f7f;border-radius:0}#bpm:focus{background:#fff;color:#1a1608}@media(max-width:420px){#bpm{font-size:34px}}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pair button{padding-inline:4px}
+#dots{grid-column:1/-1;display:flex;gap:9px;min-height:18px;justify-content:center}#dots i{flex:0 1 18px;aspect-ratio:1;align-self:center;border-radius:50%;border:2px solid #fff}#dots i.on{background:var(--brass);border-color:var(--brass)}#dots.many{gap:5px}#dots i:first-child,#dots i.g{border-width:4px}#dots i.g{margin-left:9px}
+#cw{grid-column:1/-1}#cus{width:100%;min-height:44px;padding:6px 10px;border:1px solid #a89f7f;border-radius:8px;background:#fff;color:#1a1608;font:600 18px Barlow,sans-serif}
+</style>
+<section id="metro" aria-label="メトロノーム"><div class="in">
+ <div id="dots" aria-hidden="true"></div>
+ <div class="step"><button id="td" aria-label="テンポを下げる">▼</button><input id="bpm" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" maxlength="3" aria-label="テンポ（30〜252の数字を入力）"><button id="tu" aria-label="テンポを上げる">▲</button></div>
+ <div class="pair"><button id="tap">タップ</button><button id="run" aria-pressed="false">スタート</button></div>
+ <label><span class="lab">拍子</span><select id="beat"></select></label><label id="sw"><span class="lab">リズム</span><select id="sub"><option value="1">1拍に1つ</option><option value="2">1拍に2つ</option><option value="3">3連符</option><option value="3x">3連符（中抜き）</option><option value="4">4連符</option><option value="4x">4連符（中抜き）</option></select></label>
+ <label id="ow" hidden><span class="lab">リズム</span><select id="osub"><option value="all">8分音符で刻む</option><option value="head">まとまりの頭だけ</option></select></label>
+ <label id="cw" hidden><span class="lab">2+2+3 なら 223 と入力（合計16まで）</span><input id="cus" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" maxlength="20"></label>
+</div></section>
+
+<style>
+.bar{background:var(--soft);padding-block:8px 12px}
+.bar .in{display:flex;flex-wrap:wrap;gap:8px 10px;max-width:712px}.bar #vw{flex-basis:100%}input[type=range]{display:block;width:100%;height:36px;margin:0;accent-color:#b07a00}.bar label{flex:1 1 0}.bar .lab{margin-bottom:2px}.bar select{text-overflow:ellipsis}
+.lab{display:block;font-size:14px;color:var(--sub);margin-bottom:4px}
+</style>
+<section class="bar" aria-label="表示の設定"><div class="in">
+ <label><span class="lab">音名</span><select id="lang"><option value="d">ドイツ語</option><option value="e">英語</option></select></label>
+ <label><span class="lab">使うマイク</span><select id="dev" disabled><option value="">開始後に選べます</option></select></label>
+ <label id="vw"><span class="lab">音量（基準音・メトロノーム）</span><input type="range" id="vol" min="0" max="100"></label>
+</div></section>
+
+<style>
+.tips{background:var(--soft);padding-block:24px}.tips dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px 40px;margin:0}
+.tips dt{font-weight:700}.tips dd{margin:2px 0 0}
+</style>
+<section class="tips"><div class="in"><h2>使い方のヒント</h2><dl>
+<div><dt>長3度をきれいに響かせる</dt><dd>根音の長3度上の音を吹き、針を左の「−14」に合わせます。</dd></div>
+<div><dt>短3度をきれいに響かせる</dt><dd>根音の短3度上の音を吹き、針を右の「+16」に合わせます。</dd></div>
+<div><dt>基準音を聴く</dt><dd>「基準音を鳴らす」で、音名の欄の音が鳴ります。音名を押すと、別の音を選べます。鳴っている間、メーターは止まります。</dd></div>
+<div><dt>音程の揺れを確かめる</dt><dd>ロングトーンを止めると、針が通った跡と、揺れの幅・平均が残ります。次の音を吹くと消えます。</dd></div>
+<div><dt>変拍子で練習する</dt><dd>「拍子」で 7/8（2+2+3）などを選ぶと、まとまりの頭が強く鳴ります。8分音符の拍子でも、テンポの数字は4分音符の速さです。</dd></div>
+<div><dt>うまく反応しないとき</dt><dd>1つの音だけを、マイクの近くで伸ばしてください。周りの音が大きい合奏中は、チューナー用マイクが向いています。</dd></div>
+<div><dt>電池の節約</dt><dd>20分間、音も操作もないと、マイクは自動で止まります。</dd></div>
+</dl></div></section>
+</main>
+
+<script>
+/*DETECT*/
+const FFT={};
+function fft(re,im){const n=re.length;let c=FFT[n];
+ if(!c){const cos=new Float64Array(n/2),sin=new Float64Array(n/2),rev=new Uint32Array(n),b=Math.log2(n);
+  for(let i=0;i<n/2;i++){cos[i]=Math.cos(2*Math.PI*i/n);sin[i]=Math.sin(2*Math.PI*i/n)}
+  for(let i=0;i<n;i++)rev[i]=(rev[i>>1]>>1)|((i&1)<<(b-1));c=FFT[n]={cos,sin,rev}}
+ for(let i=0;i<n;i++){const j=c.rev[i];if(j>i){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t}}
+ for(let s=2;s<=n;s*=2){const h=s/2,k=n/s;for(let i=0;i<n;i+=s)for(let j=0;j<h;j++){const a=i+j,b=a+h,w=c.cos[j*k],v=-c.sin[j*k],x=re[b]*w-im[b]*v,y=re[b]*v+im[b]*w;re[b]=re[a]-x;im[b]=im[a]-y;re[a]+=x;im[a]+=y}}}
+const WORK={};
+// 正規化した自己相関(McLeod法)で周期を求め、何周期も先の山で精度を上げる
+function analyse(buf,sr,W){
+ const w=WORK[W]||(WORK[W]={re:new Float64Array(2*W),im:new Float64Array(2*W),d:new Float64Array(W)}),{re,im,d}=w,o=buf.length-W;
+ let mean=0;for(let i=0;i<W;i++)mean+=buf[o+i];mean/=W;
+ re.fill(0);im.fill(0);for(let i=0;i<W;i++)re[i]=buf[o+i]-mean;
+ const x=re.slice(0,W);fft(re,im);
+ for(let i=0;i<2*W;i++){re[i]=re[i]*re[i]+im[i]*im[i];im[i]=0}fft(re,im);
+ const L=Math.min(W-2,Math.floor(W*.6));let m=re[0]/W;if(m<=0)return null;
+ for(let t=0;t<=L;t++){if(t)m-=x[t-1]*x[t-1]+x[W-t]*x[W-t];d[t]=m>1e-12?re[t]/W/m:0}
+ const top=i=>{const a=d[i-1],b=d[i],c=d[i+1],q=a-2*b+c,s=q<0?(a-c)/(2*q):0;return[i+s,b-(a-c)*s/4]};
+ const min=Math.max(3,Math.floor(sr/5000)),max=Math.min(L-1,Math.ceil(sr/28)),pk=[];
+ let i=1;while(i<max&&d[i]>0)i++;
+ while(i<max){while(i<max&&d[i]<=0)i++;let b=0;while(i<max&&d[i]>0){if(d[i]>d[i-1]&&d[i]>=d[i+1]&&(!b||d[i]>d[b]))b=i;i++}if(b>=min)pk.push(top(b))}
+ if(!pk.length)return null;
+ const hi=Math.max(...pk.map(p=>p[1])),p=pk.find(p=>p[1]>=hi*.92);if(hi<.88)return null;
+ let T=p[0];
+ for(let k=2;k*T<W*.4;k*=2){const c=Math.round(k*T),r=Math.max(1,Math.ceil(T*.2));let b=c;for(let j=c-r;j<=c+r;j++)if(d[j]>d[b])b=j;
+  if(d[b]<p[1]*.85||b===c-r&&r>1||b===c+r&&r>1)break;T=top(b)[0]/k}
+ return{f:sr/T,clarity:p[1]}}
+function detect(buf,sr){let e=0;for(let i=buf.length-4096;i<buf.length;i++)e+=buf[i]*buf[i];const rms=Math.sqrt(e/4096);
+ if(rms<.0006)return{rms};let r=analyse(buf,sr,4096);if(!r||r.f<130)r=analyse(buf,sr,8192)||r;if(r&&r.f>900)r=analyse(finer(buf),sr*4,8192)||r;return{rms,...r}}
+// 高い音は1周期の標本が少ないので、4倍に補間してから測り直す
+function finer(buf){const N=4096,o=buf.length-N,a=new Float64Array(N),b=new Float64Array(N),re=new Float64Array(4*N),im=new Float64Array(4*N);
+ for(let i=0;i<N;i++)a[i]=buf[o+i]*(.5-.5*Math.cos(2*Math.PI*i/N));fft(a,b);
+ for(let i=0;i<N/2;i++){re[i]=a[i];im[i]=-b[i];if(i){re[4*N-i]=a[N-i];im[4*N-i]=-b[N-i]}}
+ fft(re,im);const y=new Float64Array(8192);for(let i=0;i<8192;i++){const j=i+4096;y[i]=re[j]/N/(.5-.5*Math.cos(2*Math.PI*j/(4*N)))}return y}
+// オーボエの響きの山(周波数Hz, dB)に合わせて、倍音ごとの強さを決める
+const OBOE=[[100,-22],[260,-12],[440,-7],[800,-2],[1100,0],[1450,-3],[2000,-13],[2500,-10],[2900,-8],[3400,-13],[4200,-22],[6000,-34],[8000,-46],[11000,-64]];
+function oboe(ctx,f){const n=Math.max(2,Math.min(64,Math.floor(Math.min(11000,ctx.sampleRate*.45)/f)+1)),re=new Float32Array(n),im=new Float32Array(n);let e=0;
+ for(let k=1;k<n;k++){const h=k*f;let i=1;while(i<OBOE.length-1&&OBOE[i][0]<h)i++;const[a,x]=OBOE[i-1],[b,y]=OBOE[i],v=10**((x+(y-x)*Math.log(h/a)/Math.log(b/a))/20),p=k*k*.35;re[k]=v*Math.cos(p);im[k]=v*Math.sin(p);e+=v*v/2}
+ const g=.24/Math.sqrt(e);for(let k=1;k<n;k++){re[k]*=g;im[k]*=g}return ctx.createPeriodicWave(re,im,{disableNormalization:true})}
+/*END*/
+{
+const $=i=>document.getElementById(i),E=['C','C♯/D♭','D','D♯/E♭','E','F','F♯/G♭','G','G♯/A♭','A','A♯/B♭','B'],D=['C','Cis/Des','D','Dis/Es','E','F','Fis/Ges','G','Gis/As','A','Ais/B','H'],
+ KANA={C:'ツェー',Cis:'ツィス',Des:'デス',D:'デー',Dis:'ディス',Es:'エス',E:'エー',F:'エフ',Fis:'フィス',Ges:'ゲス',G:'ゲー',Gis:'ギス',As:'アス',A:'アー',Ais:'アイス',B:'ベー',H:'ハー'};
+const S={hz:442,ref:69,lang:'d',ver:5,vol:65,bpm:60,beat:4,sub:'2',odd:'',osub:'all',custom:'2+2+3'};
+try{const o=JSON.parse(localStorage.getItem('tuner1')||'{}');for(const k of['ref','bpm','beat','sub','odd','osub'])delete o[k];if(o.ver!==5){delete o.lang;o.ver=5} // 音名・テンポ・拍子・リズムは、開くたびに初期状態(A4・60・4拍子・1拍に2つ)から
+  // 初期値を変えたとき、保存済みの古い値を一度だけ新しい初期値に戻す
+ for(const k in S)if(typeof o[k]===typeof S[k])S[k]=o[k]}catch(e){}
+// 変拍子。odd は '8:2+2+3'(8分音符) '4:3+2'(4分音符) 'c'(自分で組む)
+const ODD={'変拍子（8分音符・テンポは♩）':['8:2+3','8:3+2','8:2+2+3','8:2+3+2','8:3+2+2','8:3+3+2','8:3+2+3','8:2+3+3','8:2+2+2+3','8:3+2+2+2','8:3+3+2+2','8:2+2+3+3'],'変拍子（4分音符）':['4:3+2','4:2+3','4:4+3','4:3+4']};
+const groups=t=>{let n=0;return(t.normalize('NFKC').match(/[1-9]/g)||[]).map(Number).filter(g=>(n+=g)<=16)};
+if(S.odd!=='c'&&!Object.values(ODD).flat().includes(S.odd))S.odd='';if(!groups(S.custom).length)S.custom='2+2+3';
+// 1小節の形: n=刻みの数, heads=まとまりの頭→長さ, len=1刻みの秒数
+function bar(){if(!S.odd)return{n:S.beat,len:60/S.bpm};const c=S.odd==='c',e=c||S.odd[0]==='8',heads={};let n=0;for(const g of groups(c?S.custom:S.odd.slice(2))){heads[n]=g;n+=g}return{n,heads,e,len:(e?30:60)/S.bpm}}
+const save=()=>{try{localStorage.setItem('tuner1',JSON.stringify(S))}catch(e){}};
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),pc=m=>((m%12)+12)%12,nm=m=>(S.lang==='d'?D:E)[pc(m)],oct=m=>Math.floor(m/12)-1,hzOf=m=>S.hz*2**((m-69)/12),sg=c=>{const r=Math.round(c);return r>0?'+'+r:r<0?'−'+-r:'0'};
+const put=(e,t)=>{e.replaceChildren(...[...t].map(c=>{if(c!=='♭'&&c!=='♯')return c;const i=document.createElement('i');i.className='ac';i.textContent=c;return i}))};
+const AN=c=>clamp(c,-53,53)*.9*Math.PI/180,pt=(a,q)=>[320+q*Math.sin(a),400-q*Math.cos(a)],P=(c,q)=>pt(AN(c),q).map(v=>v.toFixed(1)).join(' '); // 50セント=45度
+let last=performance.now();for(const x of['pointerdown','keydown'])addEventListener(x,()=>last=performance.now(),true);
+
+// 音を出す
+let ctx,tone=null,toneNote=null,sounding=false,picking=false,quietTill=0;
+function audio(){if(!ctx){ctx=new(window.AudioContext||window.webkitAudioContext)()}if(ctx.state!=='running')ctx.resume().catch(()=>{});return ctx}
+function play(m){audio();const f=hzOf(m),t=ctx.currentTime;if(tone&&toneNote!==m)hush();
+ if(!tone){const o=ctx.createOscillator(),g=ctx.createGain();o.setPeriodicWave(oboe(ctx,f));o.frequency.value=f;g.gain.value=0;o.connect(g).connect(ctx.destination);o.start();tone={o,g}}
+ tone.o.frequency.setTargetAtTime(f,t,.004);tone.g.gain.setTargetAtTime((S.vol/100)**2*.8,t,.022);toneNote=m}
+function hush(){if(tone){const t=tone;tone=null;toneNote=null;t.g.gain.cancelScheduledValues(ctx.currentTime);t.g.gain.setTargetAtTime(0,ctx.currentTime,.03);t.o.stop(ctx.currentTime+.3)}}
+
+// メーター
+function scale(){const band=(a,b,o)=>`<path d="M${P(a,330)}A330 330 0 0 1 ${P(b,330)}L${P(b,215)}A215 215 0 0 0 ${P(a,215)}Z" fill="#fff" fill-opacity="${o}"/>`;let h=band(-50,50,.45)+band(-3,3,.75);
+ for(let c=-50;c<=50;c+=5)h+=`<path d="M${P(c,330)}L${P(c,c%25?c%10?316:308:215)}" stroke="#1a1608" stroke-width="${c%25?2.5:3}"/>`;
+ h+=`<path d="M${P(-50,330)}A330 330 0 0 1 ${P(50,330)}" fill="none" stroke="#1a1608" stroke-width="3"/>`;
+ for(const[c,t,j]of[[-50,'−50'],[-14,'−14','長3度'],[0,'0'],[16,'+16','短3度'],[50,'+50']]){const tri=Math.abs(c)<50,[x,y]=pt(AN(c),tri?353:350);h+=`<text x="${x+(tri?0:Math.sign(c)*8)}" y="${y+(tri?0:4)}">${t}</text>`;if(tri)h+=`<path d="M-9 -13H9L0 2Z" fill="#1a1608" transform="translate(${P(c,333)}) rotate(${c*.9})"/>`;if(j)h+=`<text class="jp" x="${x}" y="${y-28}">${j}</text>`}
+ $('scale').innerHTML=h;const e=q=>pt(q*Math.PI/180,172).join(' ');$('swing').setAttribute('d',`M${e(-38)}A172 172 0 0 1 ${e(38)}`)}
+function needle(c){const n=$('needle');n.setAttribute('visibility',c==null?'hidden':'visible');if(c!=null){const[x,y]=pt(AN(c),205),[u,v]=pt(AN(c),324);n.setAttribute('x1',x);n.setAttribute('y1',y);n.setAttribute('x2',u);n.setAttribute('y2',v)}}
+let msg='';const say=t=>{if(t!==msg){msg=t;$('msg').textContent=t}};
+// 音名の欄は、最後に聴こえた音か、パネルで選んだ音。基準音はいつもこの欄の音を鳴らす
+const full=()=>nm(S.ref).split('/').map(t=>t+oct(S.ref)).join('・');
+function ruby(e,m,o){const a=nm(m).split('/');e.replaceChildren(...a.map(t=>{const u=document.createElement('span'),k=document.createElement('span'),n=document.createElement('span');u.className='rb';k.className='kn';n.className='nt';if(S.lang==='d')k.textContent=KANA[t];put(n,t);if(o!=null){const q=document.createElement('small');q.textContent=o;n.append(q)}u.append(k,n);return u}));e.classList.toggle('duo',a.length>1)}
+function paint(){const e=$('name');ruby(e,S.ref,oct(S.ref));e.classList.toggle('dim',cur==null&&!sounding);$('note').setAttribute('aria-label','基準音を選ぶ。今は '+full())}
+
+// マイク
+let stream,src,an,buf,cur=null,cand=null,cn=0,hist=[],ema=0,track=[],heard=0,lastT=0,wake,starting=false,quiet0=0;
+$('url').value=location.href;
+$('url').onfocus=e=>e.target.select();$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('url').value);$('copy').textContent='コピーしました'}catch(e){$('url').focus();$('url').setSelectionRange(0,999);$('copy').textContent='上のリンクを長押ししてコピーしてください'}};
+async function micOn(id){
+ if(starting)return;starting=true;$('mic').disabled=true;
+ try{if(!navigator.mediaDevices?.getUserMedia)throw{name:'NoApi'};
+  try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}
+  audio();const c={echoCancellation:false,noiseSuppression:false,autoGainControl:false};if(id)c.deviceId={exact:id};
+  say('マイクの使用を許可してください');const s=await navigator.mediaDevices.getUserMedia({audio:c}).catch(e=>{if(!id||e.name!=='OverconstrainedError'&&e.name!=='NotFoundError')throw e;delete c.deviceId;return navigator.mediaDevices.getUserMedia({audio:c})}); // 外したマイクなら自動で選び直す
+  micOff(true);stream=s;quietTill=0;src=ctx.createMediaStreamSource(s);an=ctx.createAnalyser();an.fftSize=8192;src.connect(an);buf=new Float32Array(8192);
+  s.getAudioTracks()[0].onended=()=>{if(stream===s){micOff();say('マイクが切れました。もう一度「マイクを開始」を押してください')}};
+  $('help').hidden=true;quiet0=0;last=performance.now();$('mic').textContent='マイクを停止';say('音を待っています');
+  try{wake=await navigator.wakeLock?.request('screen')}catch(e){}
+  // 一覧が空でも、今使っているマイクの名前は必ず出す
+  const tr=s.getAudioTracks()[0],now=tr.getSettings?.().deviceId||'';let ds=[];
+  try{ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput'&&d.deviceId)}catch(e){}
+  if(stream===s){if(!ds.length)ds=[{label:tr.label||'自動で選んだマイク',deviceId:now}];
+   $('dev').disabled=false;$('dev').replaceChildren(...ds.map((d,i)=>new Option(d.label||'マイク '+(i+1),d.deviceId,false,d.deviceId===now)))}
+ }catch(e){if(!stream)say(e.name==='NotFoundError'?'マイクが見つかりません。マイクをつないで、もう一度押してください':e.name==='NotReadableError'?'ほかのアプリがマイクを使っています。閉じてから、もう一度押してください':e.name==='NotAllowedError'?'マイクを使えません。許可したあとなら、もう一度押してください。それでもだめなら、下の手順で開いてください':'この画面ではマイクを使えません。下の手順で開いてください');if(!stream&&!/NotFound|NotReadable/.test(e.name))$('help').hidden=false}
+ starting=false;$('mic').disabled=false}
+function micOff(quiet){if(stream){const s=stream;stream=null;s.getTracks().forEach(t=>t.stop());src.disconnect()}ended(true);wake?.release?.().catch(()=>{});wake=null;$('lvl').firstChild.style.width=0;
+ if(!quiet){$('mic').textContent='マイクを開始';idle()}}
+function ended(reset){if(cur!=null&&!reset&&track.length>8){const n=Math.min(90,track.length);let h='';for(let i=0;i<n;i++){h+=`<path d="M${P(track[Math.floor(i*track.length/n)],217)}L${P(track[Math.floor(i*track.length/n)],328)}"/>`}$('trail').innerHTML=h;
+  const s=[...track].sort((a,b)=>a-b),av=s.reduce((a,b)=>a+b)/s.length;say(`揺れ ${sg(s[0])} 〜 ${sg(s[s.length-1])} セント、平均 ${sg(av)} セント`)}
+ else if(!reset&&cur!=null)say('音を待っています');
+ cur=null;cand=null;cn=0;hist=[];track=[];needle(null);save();paint();if(reset){$('cent').textContent=$('freq').textContent='–';$('dir').textContent='ずれ';$('trail').innerHTML=''}}
+function hear(f,t){const m=69+12*Math.log2(f/S.hz);let n=Math.round(m);if(cur!=null&&Math.abs(m-cur)<.6)n=cur;
+ if(n!==cur){if(n===cand)cn++;else{cand=n;cn=1}if(cn<(on?6:3))return;cur=n;hist=[];track=[];$('trail').innerHTML='';S.ref=n;paint()}else cn=0;
+ heard=t;last=t;const c=(m-cur)*100;hist.push(c);if(hist.length>5)hist.shift();const med=[...hist].sort((a,b)=>a-b)[hist.length>>1];ema=hist.length<2?med:ema+(med-ema)*.35;track.push(med);if(track.length>20000)track.splice(0,10000);
+ needle(ema);const r=Math.round(ema),ok=Math.abs(ema)<=3;$('cent').textContent=sg(ema);$('dir').textContent=ok?'ぴったり':ema<0?'低い':'高い';$('freq').textContent=hzOf(cur+ema/100).toFixed(1);
+ say(ok?'合っています':Math.abs(r+14)<=2?'純正の長3度の位置です':Math.abs(r-16)<=2?'純正の短3度の位置です':ema<0?'基準より低めです':'基準より高めです')}
+
+// メトロノーム
+let on=false,next=0,bi=0,evs=[],clicks=[],swing=0,beatAt=0,beatLen=.5,timer;
+function click(t,k){const o=ctx.createOscillator(),g=ctx.createGain(),v=Math.min(1,(S.vol/100)**2*1.2);o.frequency.value=[1000,1500,2200][k];g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(Math.max(.0001,v*[.35,.7,1][k]),t+.001);g.gain.exponentialRampToValueAtTime(.00005,t+.05);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+.06);clicks.push(t);if(clicks.length>40)clicks.shift()}
+function plan(){if(!on)return;if(next<ctx.currentTime-.3)next=ctx.currentTime+.05;while(next<ctx.currentTime+.15){const m=bar(),len=m.len,b=m.n?bi%m.n:0,g=m.heads?.[b],k=m.heads?(b?g?1:0:2):m.n&&!b?2:1;
+  if(m.e){if(g||S.osub==='all')click(next,k)}else{const q=parseInt(S.sub),x=S.sub.endsWith('x');for(let i=0;i<q;i++)if(!x||i===0||i===q-1)click(next+len*i/q,i?0:k)}
+  evs.push({t:next,b,len:m.heads?(g||0)*len:len});bi++;next+=len}}
+function toggle(){typed();audio();on=!on;$('run').textContent=on?'ストップ':'スタート';$('run').setAttribute('aria-pressed',on);$('arm').setAttribute('opacity',on?1:.35);clearInterval(timer);if(on){bi=0;evs=[];next=ctx.currentTime+.08;plan();timer=setInterval(plan,25)}else{evs=[];swing=0;hit(false);arm(0);lamp(-1)}}
+// 端に着いた瞬間(拍の音と同時)から少しの間、玉を赤く大きくする
+let red=false;const hit=v=>{if(v!==red){red=v;$('ball').setAttribute('fill',v?'#d01a0a':'#1a1608');$('ball').setAttribute('r',v?17:13)}};
+const arm=a=>$('arm').setAttribute('transform',`rotate(${a} 320 400)`),lamp=b=>[...$('dots').children].forEach((d,i)=>d.classList.toggle('on',i===b));
+const still=matchMedia('(prefers-reduced-motion:reduce)');
+let hl;
+// 数字の直接入力。全角も読み、範囲外は30か252に直す。空なら元に戻す
+function typed(){const e=$('bpm');if(document.activeElement===e||e.dataset.t){delete e.dataset.t;const v=parseInt(e.value.normalize('NFKC'),10);if(v>=0)S.bpm=clamp(v,30,252);draw()}}
+$('bpm').onfocus=e=>{clearTimeout(hl);e.target.value=S.bpm;setTimeout(()=>e.target.select(),0)};$('bpm').oninput=e=>e.target.dataset.t=1;$('bpm').onblur=typed;$('bpm').onkeydown=e=>{if(e.isComposing)return;if(e.key==='Enter')e.target.blur();else if(e.key==='Escape'){delete e.target.dataset.t;e.target.value=S.bpm;e.target.blur()}else if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();tempo(e.key==='ArrowUp'?1:-1)}};
+const tempo=d=>{typed();S.bpm=clamp(S.bpm+d,30,252);draw()};
+let taps=[];
+function tap(){typed();const t=performance.now();if(taps.length&&t-taps[taps.length-1]>2600)taps=[];taps.push(t);if(taps.length>6)taps.shift();if(taps.length<2)return;const v=Math.round(60000*(taps.length-1)/(t-taps[0]));S.bpm=clamp(v,30,252);draw();if(v<30||v>252){$('bpm').value=v<30?'Lo':'Hi';clearTimeout(hl);hl=setTimeout(draw,900)}}
+
+function frame(){requestAnimationFrame(frame);const t=performance.now();
+ if(on&&ctx){const c=ctx.currentTime-(ctx.outputLatency||0);while(evs.length&&evs[0].t<=c){const e=evs.shift();if(e.len){beatAt=e.t;beatLen=e.len;swing=swing===1?-1:1}lamp(e.b)}
+  if(swing)hit(c-beatAt<Math.min(.2,beatLen*.35));
+  if(swing&&!still.matches)arm(-swing*36*Math.cos(Math.PI*clamp((c-beatAt)/beatLen,0,1)));if(!S.beat&&!S.odd&&c-beatAt>.12)lamp(-1)}
+ if(!stream||t-lastT<30)return;lastT=t;
+ if(ctx.state!=='running'){say('音声が止まっています。画面のどこかを押してください');return}
+ if(sounding||picking){if(cur!=null)ended(true);last=t;quietTill=t+600;say(sounding?'基準音を鳴らしています':'音を選んでください');$('lvl').firstChild.style.width=0;return}
+ if(t<quietTill){last=t;return}
+ if(on&&S.vol&&(bar().e?30/S.bpm:60/S.bpm/parseInt(S.sub))>.25&&clicks.some(k=>ctx.currentTime-k>-.01&&ctx.currentTime-k<.11))return;
+ an.getFloatTimeDomainData(buf);const r=detect(buf,ctx.sampleRate);$('lvl').firstChild.style.width=clamp(100+20*Math.log10(r.rms+1e-6)*1.6,0,100)+'%';
+ if(r.rms<1e-6){if(++quiet0===60)say('マイクから音が届いていません。停止してから、もう一度開始してください。Bluetoothイヤホンは外してみてください')}else{if(quiet0>=60)say('音を待っています');quiet0=0}
+ if(r.f>=28&&r.f<=4800)hear(r.f,t);else{cand=null;cn=0}
+ if(cur!=null&&t-heard>280)ended();else if(cur==null&&/^(基準音|音声が|音を選)|選びました/.test(msg))say('音を待っています');
+ if(t-last>12e5&&!on){micOff();sounding=false;hush();draw();say('20分間音がなかったので、マイクを止めました')}}
+
+function draw(){save();$('hz').textContent='A='+S.hz+' Hz';$('bpm').value=S.bpm;[...$('pn').children].forEach((b,i)=>{ruby(b,i);b.setAttribute('aria-pressed',i===pc(S.ref))});[...$('po').children].forEach((b,i)=>b.setAttribute('aria-pressed',i+1===oct(S.ref)));paint();if(sounding)$('freq').textContent=hzOf(S.ref).toFixed(1);
+ $('snd').textContent=sounding?'基準音を止める':'基準音を鳴らす';$('snd').setAttribute('aria-pressed',sounding);
+ if(sounding)play(S.ref);
+ const m=bar(),dk=m.n+JSON.stringify(m.heads||0);if($('dots').dataset.k!==dk){$('dots').dataset.k=dk;$('dots').innerHTML=Array.from({length:m.n||1},(_,i)=>i&&m.heads?.[i]?'<i class="g"></i>':'<i></i>').join('');$('dots').className=m.n>9?'many':''}
+ $('sw').hidden=!!m.e;$('ow').hidden=!m.e;$('cw').hidden=S.odd!=='c';}
+function hold(id,fn){const b=$(id);let a,r;const stop=()=>{clearTimeout(a);clearInterval(r)};b.onpointerdown=e=>{if(e.button)return;stop();fn();a=setTimeout(()=>r=setInterval(fn,70),450)};for(const x of['pointerup','pointerleave','pointercancel'])b.addEventListener(x,stop);b.oncontextmenu=e=>e.preventDefault();b.onclick=e=>{if(!e.detail)fn()}}
+hold('hzd',()=>{S.hz=clamp(S.hz-1,410,480);draw()});hold('hzu',()=>{S.hz=clamp(S.hz+1,410,480);draw()});
+
+hold('td',()=>tempo(-1));hold('tu',()=>tempo(1));$('tap').onpointerdown=tap;$('tap').onclick=e=>{if(!e.detail)tap()};
+function idle(){say(sounding?'基準音を鳴らしています':picking?'音を選んでください':stream?'音を待っています':'「マイクを開始」を押してください')}
+$('snd').onclick=()=>{sounding=!sounding;if(!sounding)hush();quietTill=performance.now()+600;ended(true);draw();idle()};
+// パネルを開いている間はメーターを止め、選んだ音が周りの音で変わらないようにする
+$('pn').innerHTML='<button></button>'.repeat(12);$('po').innerHTML=[1,2,3,4,5,6,7].map(o=>`<button>${o}</button>`).join('');
+let chosen=false;
+function panel(v){if(picking===v)return;picking=v;$('pick').hidden=!v;$('note').setAttribute('aria-expanded',v);if(v){chosen=false;ended(true);draw();idle()}else{if(chosen&&!sounding){quietTill=performance.now()+5000;say(full()+' を選びました')}else idle()}}
+const choose=m=>{S.ref=m;chosen=true;if(!sounding)$('freq').textContent='–';draw()};
+$('note').onclick=()=>panel(!picking);$('shut').onclick=()=>{panel(false);$('note').focus()};
+[...$('pn').children].forEach((b,i)=>b.onclick=()=>choose(12*(clamp(oct(S.ref),1,7)+1)+i));[...$('po').children].forEach((b,i)=>b.onclick=()=>choose(12*(i+2)+pc(S.ref)));
+document.addEventListener('pointerdown',e=>{if(picking&&!e.target.closest('#pick,#pw,.go'))panel(false)});
+document.addEventListener('keydown',e=>{if(picking&&e.key==='Escape'){panel(false);$('note').focus()}});
+$('mic').onclick=()=>stream?micOff():micOn($('dev').value);$('dev').onchange=e=>{if(stream)micOn(e.target.value)};$('run').onclick=toggle;
+$('beat').innerHTML='<option value="0">なし</option>'+[1,2,3,4,5,6,7,8,9].map(i=>`<option value="${i}">${i}拍子</option>`).join('')+Object.entries(ODD).map(([k,v])=>`<optgroup label="${k}">`+v.map(o=>`<option value="${o}">${groups(o.slice(2)).reduce((a,b)=>a+b)}/${o[0]}（${o.slice(2)}）</option>`).join('')+'</optgroup>').join('')+'<option value="c">自分で組む</option>';
+$('beat').value=S.odd||S.beat;$('beat').onchange=e=>{const v=e.target.value;if(/^\d$/.test(v)){S.beat=+v;S.odd=''}else S.odd=v;bi=0;draw()};
+$('cus').value=S.custom;$('cus').onchange=e=>{const g=groups(e.target.value);if(g.length){S.custom=g.join('+');bi=0}e.target.value=S.custom;draw()};$('cus').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)e.target.blur()};
+for(const[k,num]of[['lang',0],['sub',0],['osub',0]]){$(k).value=S[k];$(k).onchange=e=>{S[k]=num?+e.target.value:e.target.value;draw()}}
+for(const k of['vol']){$(k).value=S[k];$(k).oninput=e=>{S[k]=+e.target.value;draw()}}
+addEventListener('pointerdown',()=>{if(ctx&&ctx.state!=='running')ctx.resume().catch(()=>{})});
+document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&stream)try{wake=await navigator.wakeLock?.request('screen')}catch(e){}});
+scale();draw();frame();
+}
+</script></body></html>
