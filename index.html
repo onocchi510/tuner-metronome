@@ -71,15 +71,15 @@ p{margin:0}[hidden]{display:none!important}
 #metro .step{gap:4px}#metro .step button{flex:none}#bpm{flex:1;width:0;height:44px;padding:0;font:600 40px/1 Barlow,sans-serif;text-align:center;color:#fff;background:transparent;border:0;border-bottom:2px dotted #a89f7f;border-radius:0}#bpm:focus{background:#fff;color:#1a1608}@media(max-width:420px){#bpm{font-size:34px}}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pair button{padding-inline:4px}
 #dots{grid-column:1/-1;display:flex;gap:9px;min-height:18px;justify-content:center}#dots i{flex:0 1 18px;aspect-ratio:1;align-self:center;border-radius:50%;border:2px solid #fff}#dots i.on{background:var(--brass);border-color:var(--brass)}#dots.many{gap:5px}#dots i:first-child,#dots i.g{border-width:4px}#dots i.g{margin-left:9px}
-#cw{grid-column:1/-1}#cus{width:100%;min-height:44px;padding:6px 10px;border:1px solid #a89f7f;border-radius:8px;background:#fff;color:#1a1608;font:600 18px Barlow,sans-serif}
+#cw{grid-column:1/-1}#cus{width:100%;min-height:44px;padding:6px 10px;border:1px solid #a89f7f;border-radius:8px;background:#fff;color:#1a1608;font:600 18px Barlow,sans-serif}#cus::placeholder{color:#6b6450;opacity:1}
 </style>
 <section id="metro" aria-label="メトロノーム"><div class="in">
  <div id="dots" aria-hidden="true"></div>
  <div class="step"><button id="td" aria-label="テンポを下げる">▼</button><input id="bpm" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" maxlength="3" aria-label="テンポ（30〜252の数字を入力）"><button id="tu" aria-label="テンポを上げる">▲</button></div>
  <div class="pair"><button id="tap">タップ</button><button id="run" aria-pressed="false">スタート</button></div>
  <label><span class="lab">拍子</span><select id="beat"></select></label><label id="sw"><span class="lab">リズム</span><select id="sub"><option value="1">1拍に1つ</option><option value="2">1拍に2つ</option><option value="3">3連符</option><option value="3x">3連符（中抜き）</option><option value="4">4連符</option><option value="4x">4連符（中抜き）</option></select></label>
- <label id="ow" hidden><span class="lab">リズム</span><select id="osub"><option value="all">8分音符で刻む</option><option value="head">まとまりの頭だけ</option></select></label>
- <label id="cw" hidden><span class="lab">2+2+3 なら 223 と入力（合計16まで）</span><input id="cus" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" maxlength="20"></label>
+ <label id="ow" hidden><span class="lab">リズム</span><select id="osub"></select></label>
+ <label id="cw" hidden><span class="lab">まとまりの数字を続けて入力（合計16まで）</span><input id="cus" type="text" placeholder="例：33222" inputmode="numeric" enterkeyhint="done" autocomplete="off" maxlength="20"></label>
 </div></section>
 
 <style>
@@ -153,16 +153,18 @@ function oboe(ctx,f){const n=Math.max(2,Math.min(64,Math.floor(Math.min(11000,ct
 {
 const $=i=>document.getElementById(i),E=['C','C♯/D♭','D','D♯/E♭','E','F','F♯/G♭','G','G♯/A♭','A','A♯/B♭','B'],D=['C','Cis/Des','D','Dis/Es','E','F','Fis/Ges','G','Gis/As','A','Ais/B','H'],
  KANA={C:'ツェー',Cis:'ツィス',Des:'デス',D:'デー',Dis:'ディス',Es:'エス',E:'エー',F:'エフ',Fis:'フィス',Ges:'ゲス',G:'ゲー',Gis:'ギス',As:'アス',A:'アー',Ais:'アイス',B:'ベー',H:'ハー'};
-const S={hz:442,ref:69,lang:'d',ver:5,vol:65,bpm:60,beat:4,sub:'2',odd:'',osub:'all',custom:'2+2+3'};
-try{const o=JSON.parse(localStorage.getItem('tuner1')||'{}');for(const k of['ref','bpm','beat','sub','odd','osub'])delete o[k];if(o.ver!==5){delete o.lang;o.ver=5} // 音名・テンポ・拍子・リズムは、開くたびに初期状態(A4・60・4拍子・1拍に2つ)から
+const S={hz:442,ref:69,lang:'d',ver:5,vol:65,bpm:60,beat:4,sub:'2',odd:'',osub:'all',custom:'3+3+2+2+2'};
+try{const o=JSON.parse(localStorage.getItem('tuner1')||'{}');for(const k of['ref','bpm','beat','sub','odd','osub','custom'])delete o[k];if(o.ver!==5){delete o.lang;o.ver=5} // 音名・テンポ・拍子・リズムは、開くたびに初期状態(A4・60・4拍子・1拍に2つ)から
   // 初期値を変えたとき、保存済みの古い値を一度だけ新しい初期値に戻す
  for(const k in S)if(typeof o[k]===typeof S[k])S[k]=o[k]}catch(e){}
 // 変拍子。odd は '8:2+2+3'(8分音符) '4:3+2'(4分音符) 'c'(自分で組む)
-const ODD={'変拍子（8分音符・テンポは♩）':['8:2+3','8:3+2','8:2+2+3','8:2+3+2','8:3+2+2','8:3+3+2','8:3+2+3','8:2+3+3','8:2+2+2+3','8:3+2+2+2','8:3+3+2+2','8:2+2+3+3'],'変拍子（4分音符）':['4:3+2','4:2+3','4:4+3','4:3+4']};
+const ODD={'変拍子（8分音符・テンポは♩）':['8:3+2','8:2+3','8:2+2+3','8:3+2+2','8:3+3+2'],'変拍子（4分音符）':['4:3+2','4:2+3']};
 const groups=t=>{let n=0;return(t.normalize('NFKC').match(/[1-9]/g)||[]).map(Number).filter(g=>(n+=g)<=16)};
-if(S.odd!=='c'&&!Object.values(ODD).flat().includes(S.odd))S.odd='';if(!groups(S.custom).length)S.custom='2+2+3';
+if(S.odd!=='c'&&!Object.values(ODD).flat().includes(S.odd))S.odd='';if(!groups(S.custom).length)S.custom='3+3+2+2+2';
 // 1小節の形: n=刻みの数, heads=まとまりの頭→長さ, len=1刻みの秒数
-function bar(){if(!S.odd)return{n:S.beat,len:60/S.bpm};const c=S.odd==='c',e=c||S.odd[0]==='8',heads={};let n=0;for(const g of groups(c?S.custom:S.odd.slice(2))){heads[n]=g;n+=g}return{n,heads,e,len:(e?30:60)/S.bpm}}
+function bar(){if(!S.odd)return{n:S.beat,len:60/S.bpm};const c=S.odd==='c',e=c||S.odd[0]==='8',heads={};let n=0;for(const g of groups(c?S.custom:S.odd.slice(2))){heads[n]=g;n+=g}return{n,heads,e,len:(e&&!(c&&S.osub==='q')?30:60)/S.bpm}}
+// 「4分音符で刻む」は、数字1つを4分音符として数える。自分で組むときだけ選べる
+function rhythms(){const c=S.odd==='c'?'c':'n',e=$('osub');if(c==='n'&&S.osub==='q')S.osub='all';if(e.dataset.c!==c){e.dataset.c=c;e.innerHTML='<option value="all">8分音符で刻む</option>'+(c==='c'?'<option value="q">4分音符で刻む</option>':'')+'<option value="head">まとまりの頭だけ</option>'}e.value=S.osub}
 const save=()=>{try{localStorage.setItem('tuner1',JSON.stringify(S))}catch(e){}};
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),pc=m=>((m%12)+12)%12,nm=m=>(S.lang==='d'?D:E)[pc(m)],oct=m=>Math.floor(m/12)-1,hzOf=m=>S.hz*2**((m-69)/12),sg=c=>{const r=Math.round(c);return r>0?'+'+r:r<0?'−'+-r:'0'};
 const put=(e,t)=>{e.replaceChildren(...[...t].map(c=>{if(c!=='♭'&&c!=='♯')return c;const i=document.createElement('i');i.className='ac';i.textContent=c;return i}))};
@@ -227,7 +229,7 @@ function hear(f,t){const m=69+12*Math.log2(f/S.hz);let n=Math.round(m);if(cur!=n
 let on=false,next=0,bi=0,evs=[],clicks=[],swing=0,beatAt=0,beatLen=.5,timer;
 function click(t,k){const o=ctx.createOscillator(),g=ctx.createGain(),v=Math.min(1,(S.vol/100)**2*1.2);o.frequency.value=[1000,1500,2200][k];g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(Math.max(.0001,v*[.35,.7,1][k]),t+.001);g.gain.exponentialRampToValueAtTime(.00005,t+.05);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+.06);clicks.push(t);if(clicks.length>40)clicks.shift()}
 function plan(){if(!on)return;if(next<ctx.currentTime-.3)next=ctx.currentTime+.05;while(next<ctx.currentTime+.15){const m=bar(),len=m.len,b=m.n?bi%m.n:0,g=m.heads?.[b],k=m.heads?(b?g?1:0:2):m.n&&!b?2:1;
-  if(m.e){if(g||S.osub==='all')click(next,k)}else{const q=parseInt(S.sub),x=S.sub.endsWith('x');for(let i=0;i<q;i++)if(!x||i===0||i===q-1)click(next+len*i/q,i?0:k)}
+  if(m.e){if(g||S.osub!=='head')click(next,k)}else{const q=parseInt(S.sub),x=S.sub.endsWith('x');for(let i=0;i<q;i++)if(!x||i===0||i===q-1)click(next+len*i/q,i?0:k)}
   evs.push({t:next,b,len:m.heads?(g||0)*len:len});bi++;next+=len}}
 function toggle(){typed();audio();on=!on;$('run').textContent=on?'ストップ':'スタート';$('run').setAttribute('aria-pressed',on);$('arm').setAttribute('opacity',on?1:.35);clearInterval(timer);if(on){bi=0;evs=[];next=ctx.currentTime+.08;plan();timer=setInterval(plan,25)}else{evs=[];swing=0;hit(false);arm(0);lamp(-1)}}
 // 端に着いた瞬間(拍の音と同時)から少しの間、玉を赤く大きくする
@@ -250,7 +252,7 @@ function frame(){requestAnimationFrame(frame);const t=performance.now();
  if(ctx.state!=='running'){say('音声が止まっています。画面のどこかを押してください');return}
  if(sounding||picking){if(cur!=null)ended(true);last=t;quietTill=t+600;say(sounding?'基準音を鳴らしています':'音を選んでください');$('lvl').firstChild.style.width=0;return}
  if(t<quietTill){last=t;return}
- if(on&&S.vol&&(bar().e?30/S.bpm:60/S.bpm/parseInt(S.sub))>.25&&clicks.some(k=>ctx.currentTime-k>-.01&&ctx.currentTime-k<.11))return;
+ if(on&&S.vol&&(bar().e?bar().len:60/S.bpm/parseInt(S.sub))>.25&&clicks.some(k=>ctx.currentTime-k>-.01&&ctx.currentTime-k<.11))return;
  an.getFloatTimeDomainData(buf);const r=detect(buf,ctx.sampleRate);$('lvl').firstChild.style.width=clamp(100+20*Math.log10(r.rms+1e-6)*1.6,0,100)+'%';
  if(r.rms<1e-6){if(++quiet0===60)say('マイクから音が届いていません。停止してから、もう一度開始してください。Bluetoothイヤホンは外してみてください')}else{if(quiet0>=60)say('音を待っています');quiet0=0}
  if(r.f>=28&&r.f<=4800)hear(r.f,t);else{cand=null;cn=0}
@@ -260,7 +262,7 @@ function frame(){requestAnimationFrame(frame);const t=performance.now();
 function draw(){save();$('hz').textContent='A='+S.hz+' Hz';$('bpm').value=S.bpm;[...$('pn').children].forEach((b,i)=>{ruby(b,i);b.setAttribute('aria-pressed',i===pc(S.ref))});[...$('po').children].forEach((b,i)=>b.setAttribute('aria-pressed',i+1===oct(S.ref)));paint();if(sounding)$('freq').textContent=hzOf(S.ref).toFixed(1);
  $('snd').textContent=sounding?'基準音を止める':'基準音を鳴らす';$('snd').setAttribute('aria-pressed',sounding);
  if(sounding)play(S.ref);
- const m=bar(),dk=m.n+JSON.stringify(m.heads||0);if($('dots').dataset.k!==dk){$('dots').dataset.k=dk;$('dots').innerHTML=Array.from({length:m.n||1},(_,i)=>i&&m.heads?.[i]?'<i class="g"></i>':'<i></i>').join('');$('dots').className=m.n>9?'many':''}
+ rhythms();const m=bar(),dk=m.n+JSON.stringify(m.heads||0);if($('dots').dataset.k!==dk){$('dots').dataset.k=dk;$('dots').innerHTML=Array.from({length:m.n||1},(_,i)=>i&&m.heads?.[i]?'<i class="g"></i>':'<i></i>').join('');$('dots').className=m.n>9?'many':''}
  $('sw').hidden=!!m.e;$('ow').hidden=!m.e;$('cw').hidden=S.odd!=='c';}
 function hold(id,fn){const b=$(id);let a,r;const stop=()=>{clearTimeout(a);clearInterval(r)};b.onpointerdown=e=>{if(e.button)return;stop();fn();a=setTimeout(()=>r=setInterval(fn,70),450)};for(const x of['pointerup','pointerleave','pointercancel'])b.addEventListener(x,stop);b.oncontextmenu=e=>e.preventDefault();b.onclick=e=>{if(!e.detail)fn()}}
 hold('hzd',()=>{S.hz=clamp(S.hz-1,410,480);draw()});hold('hzu',()=>{S.hz=clamp(S.hz+1,410,480);draw()});
@@ -278,9 +280,10 @@ $('note').onclick=()=>panel(!picking);$('shut').onclick=()=>{panel(false);$('not
 document.addEventListener('pointerdown',e=>{if(picking&&!e.target.closest('#pick,#pw,.go'))panel(false)});
 document.addEventListener('keydown',e=>{if(picking&&e.key==='Escape'){panel(false);$('note').focus()}});
 $('mic').onclick=()=>stream?micOff():micOn($('dev').value);$('dev').onchange=e=>{if(stream)micOn(e.target.value)};$('run').onclick=toggle;
-$('beat').innerHTML='<option value="0">なし</option>'+[1,2,3,4,5,6,7,8,9].map(i=>`<option value="${i}">${i}拍子</option>`).join('')+Object.entries(ODD).map(([k,v])=>`<optgroup label="${k}">`+v.map(o=>`<option value="${o}">${groups(o.slice(2)).reduce((a,b)=>a+b)}/${o[0]}（${o.slice(2)}）</option>`).join('')+'</optgroup>').join('')+'<option value="c">自分で組む</option>';
+$('beat').innerHTML=[1,2,3,4,6].map(i=>`<option value="${i}">${i}拍子</option>`).join('')+Object.entries(ODD).map(([k,v])=>`<optgroup label="${k}">`+v.map(o=>`<option value="${o}">${groups(o.slice(2)).reduce((a,b)=>a+b)}/${o[0]}（${o.slice(2)}）</option>`).join('')+'</optgroup>').join('')+'<option value="c">自分で組む</option>';
 $('beat').value=S.odd||S.beat;$('beat').onchange=e=>{const v=e.target.value;if(/^\d$/.test(v)){S.beat=+v;S.odd=''}else S.odd=v;bi=0;draw()};
-$('cus').value=S.custom;$('cus').onchange=e=>{const g=groups(e.target.value);if(g.length){S.custom=g.join('+');bi=0}e.target.value=S.custom;draw()};$('cus').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)e.target.blur()};
+// 空のときは入力例(33222)のまま鳴らす
+$('cus').onchange=e=>{const g=groups(e.target.value);S.custom=g.length?g.join('+'):'3+3+2+2+2';e.target.value=g.length?S.custom:'';bi=0;draw()};$('cus').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)e.target.blur()};
 for(const[k,num]of[['lang',0],['sub',0],['osub',0]]){$(k).value=S[k];$(k).onchange=e=>{S[k]=num?+e.target.value:e.target.value;draw()}}
 for(const k of['vol']){$(k).value=S[k];$(k).oninput=e=>{S[k]=+e.target.value;draw()}}
 addEventListener('pointerdown',()=>{if(ctx&&ctx.state!=='running')ctx.resume().catch(()=>{})});
