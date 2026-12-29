@@ -192,7 +192,7 @@ function paint(){const e=$('name');ruby(e,S.ref,oct(S.ref));e.classList.toggle('
 
 // マイク
 let stream,src,an,buf,cur=null,cand=null,cn=0,hist=[],ema=0,track=[],heard=0,lastT=0,wake,starting=false,quiet0=0;
-$('url').value=location.href;
+$('url').value=/^https?:$/.test(location.protocol)?location.href:'https://onocchi510.github.io/tuner-metronome/';
 $('url').onfocus=e=>e.target.select();$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('url').value);$('copy').textContent='コピーしました'}catch(e){$('url').focus();$('url').setSelectionRange(0,999);$('copy').textContent='上のリンクを長押ししてコピーしてください'}};
 async function micOn(id){
  if(starting)return;starting=true;$('mic').disabled=true;
@@ -298,5 +298,9 @@ if('serviceWorker'in navigator&&/^https?:$/.test(location.protocol)){
  add.onclick=async()=>{if(!ask)return;const a=ask;ask=null;add.hidden=true;await a.prompt()};
  addEventListener('appinstalled',()=>{add.hidden=true;home.textContent='ホーム画面に追加しました。次からはアイコンから開けます。'});
  navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{show('オフラインでも使えます。次からは、電波がなくても同じURLで開けます。');guide()}).catch(()=>{if(navigator.onLine)show('オフラインの準備ができませんでした。つながる場所で開き直してください。')});
+}else if(!/^https?:$/.test(location.protocol)){
+ // ファイルを直接開いたとき(Googleドライブからのダウンロード、USBメモリーなど)
+ const o=document.getElementById('off'),h=document.getElementById('home');o.textContent='このファイルは、インターネットにつながらなくても使えます。';o.hidden=false;
+ if(/iPhone|iPad|iPod|Android/.test(navigator.userAgent)||/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1){h.textContent='スマホでは、ファイルから開くとマイクが使えないことがあります。チューナーは、Web版 https://onocchi510.github.io/tuner-metronome/ を Safari や Chrome で開いて使ってください。';h.style.overflowWrap='anywhere';h.hidden=false}
 }
 </script></body></html>
